@@ -1,0 +1,19 @@
+[package]
+name = "bar-pos-caisse"
+version = "0.1.0"
+description = "Application de caisse bar-pos (offline-first)"
+authors = ["bar-pos"]
+edition = "2021"
+
+[lib]
+name = "bar_pos_caisse_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

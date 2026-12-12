@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+/* Scanner les composants partagés du monorepo pour les classes Tailwind. */
+@source "../../packages/ui/src";

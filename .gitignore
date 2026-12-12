@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+*.local
+.env
+.env.*
+!.env.example
+src-tauri/target/
+src-tauri/gen/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite-journal
+.DS_Store
+Thumbs.db
+coverage/
+*.tsbuildinfo
