@@ -1,0 +1,80 @@
+# Orchestration bar-pos.
+#
+# Développement local (Phase 2+) :  docker compose up -d postgres
+# Production VPS (Phase 6) :        docker compose --profile production up -d
+#
+# Les services api/web/nginx sont déclarés sous le profil "production" :
+# ils ne démarrent pas en développement.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: barpos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-barpos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-barpos}
+      POSTGRES_DB: ${POSTGRES_DB:-barpos}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Sauvegardes automatiques (Phase 6) : répertoire monté pour pg_dump
+      - ./backups:/backups
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-barpos} -d ${POSTGRES_DB:-barpos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    profiles: ["production"]
+    build:
+      context: ..
+      dockerfile: docker/api.Dockerfile
+    container_name: barpos-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-barpos}:${POSTGRES_PASSWORD:-barpos}@postgres:5432/${POSTGRES_DB:-barpos}?schema=public
+      PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-}  # REQUIS en production — voir docs/architecture.md
+      UPLOAD_DIR: /app/uploads
+      CORS_ORIGINS: https://${DOMAIN:-localhost}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "3000"
+
+  web:
+    profiles: ["production"]
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+    container_name: barpos-web
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  nginx:
+    profiles: ["production"]
+    image: nginx:1.27-alpine
+    container_name: barpos-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - certbot-webroot:/var/www/certbot
+    depends_on:
+      - api
+      - web
+
+volumes:
+  postgres-data:
+  uploads:
+  certbot-webroot:
